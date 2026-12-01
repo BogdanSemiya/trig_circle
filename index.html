@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Тригонометрическая окружность</title>
+<meta name="theme-color" content="#ffffff">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { box-sizing: border-box; color-scheme: light;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  *, *::before, *::after { box-sizing: inherit; -webkit-tap-highlight-color: transparent; }
+  html { background: #fff; scroll-padding-top: env(safe-area-inset-top, 0px); }
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; touch-action: manipulation;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; background: #fbfbfa; color: #222; }
+  [hidden] { display: none !important; }
+
+  /* верхняя панель: заголовок, кнопка «Ввод», быстрые переключатели */
+  #bar { flex: none; background: #fff; border-bottom: 1px solid #ddd; }
+  #head { display: flex; align-items: center; gap: 10px; padding: 6px 10px 2px 14px; }
+  #head h1 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #chips { display: flex; gap: 8px; padding: 6px 10px 8px; overflow-x: auto; scrollbar-width: none; }
+  #chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; position: relative; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .chip input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .chip span, .chip-btn, .btn { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 14px;
+    height: 38px; padding: 0 14px; border: 1px solid #bbb; border-radius: 19px; background: #f3f3f3; color: #222; white-space: nowrap; cursor: pointer; }
+  .chip input:checked + span, #labelsBtn:not(.off) { background: #dff3e6; border-color: #4caf70; color: #155c34; }
+  .chip input:focus-visible + span { outline: 2px solid #1f5fbf; outline-offset: 1px; }
+  .chip-btn:active, .btn:active { background: #e2e2e2; }
+  .btn { height: 44px; font-size: 15px; border-radius: 10px; }
+  #panelBtn { height: 36px; padding: 0 14px; border-radius: 18px; }
+  #panelBtn::after { content: '▴'; margin-left: 6px; font-size: 11px; }
+  #panelBtn.open { background: #fff3df; border-color: #f08a00; }
+  #panelBtn.open::after { content: '▾'; }
+
+  /* холст */
+  #main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #wrap { flex: 1; min-height: 140px; min-width: 0; position: relative; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas.drag { cursor: grabbing; }
+  #hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: 92%; padding: 7px 12px; border-radius: 14px;
+    background: rgba(34,34,34,.82); color: #fff; font-size: 13px; line-height: 1.3; text-align: center; pointer-events: none; transition: opacity .4s; }
+  #hint.gone { opacity: 0; }
+  #delMark { position: absolute; top: 8px; right: 8px; height: 40px; padding: 0 14px; font: inherit; font-size: 14px;
+    color: #d1262b; background: #fff; border: 1px solid #d1262b; border-radius: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+
+  /* нижняя панель ввода */
+  #panel { flex: none; max-height: 50vh; max-height: 50dvh; overflow-y: auto; overscroll-behavior: contain; background: #fff;
+    border-top: 1px solid #ccc; box-shadow: 0 -4px 16px rgba(0,0,0,.08); padding: 0 14px 14px; }
+  .symrow { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 10px 0 8px; background: #fff; border-bottom: 1px solid #eee; }
+  .symrow small { font-size: 13px; color: #666; margin-right: 4px; }
+  .symbtn { width: 48px; height: 44px; padding: 0; font: inherit; font-size: 22px; border: 1px solid #bbb; border-radius: 10px; background: #f3f3f3; }
+  .symbtn.ok { background: #d9f2e1; border-color: #4caf70; }
+  section h2 { margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: #555; }
+  input[type=text], select { width: 100%; height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: #222;
+    border: 1px solid #bbb; border-radius: 10px; background: #fff; }
+  input.bad { border-color: #d1262b; background: #fff3f3; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .fld { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #555; margin-top: 8px; }
+  .g2 .fld { margin-top: 0; }
+  .chk { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; }
+  .chk input { width: 22px; height: 22px; margin: 0; accent-color: #1f9d55; flex: none; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row input { flex: 1; min-width: 0; width: auto; }
+  .row .btn { flex: none; }
+  .row.two .btn { flex: 1; }
+  .vgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; }
+  .vf { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--c); }
+  .vf b { flex: none; font-weight: 600; white-space: nowrap; }
+  .vf input { flex: 1; min-width: 0; width: auto; }
+  .note, #istat, #vstat { margin-top: 8px; font-size: 13px; line-height: 1.4; }
+  .note { color: #666; }
+  #istat { color: #1f7a45; }
+  #vstat { color: #555; white-space: pre-line; }
+  #vstat:empty { display: none; }
+  #istat.err, #vstat.err { color: #d1262b; }
+
+  @media (orientation: landscape) and (max-height: 520px) {
+    #bar { display: flex; align-items: center; }
+    #head h1 { display: none; }
+    #head { padding: 4px 4px 4px 10px; }
+    #chips { flex: 1; min-width: 0; padding: 4px 8px; }
+    #main { flex-direction: row; }
+    #panel { max-height: none; width: min(380px, 50vw); border-top: 0; border-left: 1px solid #ccc; box-shadow: -4px 0 16px rgba(0,0,0,.08); }
+  }
+</style>
+</head>
+<body>
+<div id="bar">
+  <div id="head">
+    <h1>Тригонометрическая окружность</h1>
+    <button id="panelBtn" class="btn" type="button" aria-expanded="false" aria-controls="panel">Ввод</button>
+  </div>
+  <div id="chips">
+    <label class="chip"><input type="checkbox" id="snap" checked><span>Притяжение к табличным</span></label>
+    <label class="chip"><input type="checkbox" id="tanBox" checked><span>Линия tg</span></label>
+    <label class="chip"><input type="checkbox" id="cotBox" checked><span>Линия ctg</span></label>
+    <button class="chip-btn" id="labelsBtn" type="button">Значения углов</button>
+    <button class="chip-btn" id="reset" type="button">Сброс угла</button>
+  </div>
+</div>
+<div id="main">
+  <div id="wrap">
+    <canvas id="cv"></canvas>
+    <div id="hint">Ведите пальцем по окружности: против часовой стрелки угол растёт, по часовой — уменьшается</div>
+    <button id="delMark" type="button" hidden>✕ Убрать крестик</button>
+  </div>
+  <div id="panel" hidden>
+    <div class="symrow">
+      <small>Вставить:</small>
+      <button class="symbtn" data-s="√" type="button">√</button>
+      <button class="symbtn" data-s="π" type="button">π</button>
+      <button class="symbtn" data-s="−" type="button">−</button>
+      <button class="symbtn" data-s="°" type="button">°</button>
+    </div>
+    <section>
+      <h2>Промежуток</h2>
+      <div class="g2">
+        <label class="fld">от <input type="text" id="ia" placeholder="π/6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="fld">до <input type="text" id="ib" placeholder="5π/6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="chk"><input type="checkbox" id="ia_in" checked><span>начало входит</span></label>
+        <label class="chk"><input type="checkbox" id="ib_in" checked><span>конец входит</span></label>
+      </div>
+      <label class="fld">числа без π и без знака °
+        <select id="iu"><option value="deg">числа в градусах</option><option value="rad">числа в радианах</option></select>
+      </label>
+      <label class="chk"><input type="checkbox" id="relabel" checked><span>подписи на окружности под промежуток</span></label>
+      <div class="row two"><button class="btn" id="iclear" type="button">Убрать промежуток</button></div>
+      <div id="istat">Примеры: π/6, 5π/6, -pi/4, 2pi/3, 150, 30°. Дуга идёт от начала к концу против часовой стрелки.</div>
+    </section>
+    <section>
+      <h2>Отметить угол</h2>
+      <div class="row">
+        <input type="text" id="ang" placeholder="2π/3" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button class="btn" id="angAdd" type="button">Добавить</button>
+      </div>
+      <div class="row two"><button class="btn" id="angClear" type="button">Убрать все крестики</button></div>
+      <div class="note">Крестик выделяется касанием, удаляется кнопкой «✕» над рисунком.</div>
+    </section>
+    <section>
+      <h2>Значения на осях</h2>
+      <div class="vgrid">
+        <label class="vf" style="--c:#d1262b"><b>sin α =</b><input type="text" id="vsin" placeholder="1/2; −1/2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="vf" style="--c:#1f5fbf"><b>cos α =</b><input type="text" id="vcos" placeholder="−√2/2; 1/2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="vf" style="--c:#8e44ad"><b>tg α =</b><input type="text" id="vtg" placeholder="√3; −1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="vf" style="--c:#0e8f93"><b>ctg α =</b><input type="text" id="vctg" placeholder="1; −√3/3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      </div>
+      <div class="note">Несколько значений — через точку с запятой. Линии значений можно двигать пальцем, касание точки решения делает её выколотой.</div>
+      <div class="row two"><button class="btn" id="vclear" type="button">Очистить значения</button></div>
+      <div id="vstat"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const snapBox = document.getElementById('snap');
+  const labelsBtn = document.getElementById('labelsBtn');
+  const GREEN = '#1f9d55', TAN = '#8e44ad', COT = '#0e8f93';
+  const relabelBox = document.getElementById('relabel');
+  const tanBox = document.getElementById('tanBox'), cotBox = document.getElementById('cotBox');
+  let labelsOn = true;     // подписи табличных углов (засечки остаются всегда)
+  let ivl = null;          // выделенный промежуток: { a, len, full, inA, inB }
+
+  const PI = Math.PI;
+  const TABLE = [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330];
+  const BLUE = '#1f5fbf', RED = '#d1262b', DARK = '#262626', GRAY = '#8a8a8a', ACC = '#f08a00';
+
+  let theta = PI / 6;      // накопленный угол в радианах (может быть > 2π и < 0)
+  let lastRaw = null;      // последний «сырой» угол указателя
+  let dragging = false;
+  let pillRel = null;      // положение рамки угла: доли радиуса от центра окружности
+  let pillRect = null;     // область рамки (для мыши)
+  let pillDrag = null;     // перетаскивание рамки
+  let valDrag = null;      // перетаскивание линии введённого значения
+  let hits = [];           // кликабельные области, заполняются в draw()
+  const marks = [];        // углы, отмеченные пользователем (чёрные крестики)
+  let nextMarkId = 1, selMark = null;
+  const punct = new Set(); // «выколотые» углы решений
+  let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 0;
+  let narrow = false, hitK = 1, lastPillTap = 0;   // narrow — маленький экран; hitK — запас по площади касания
+  const delMark = document.getElementById('delMark');
+
+  /* ---------- вспомогательные функции ---------- */
+  function norm(a) {                       // приведение к (-π, π]
+    while (a > PI) a -= 2 * PI;
+    while (a <= -PI) a += 2 * PI;
+    return a;
+  }
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a; }
+
+  function snapAngle(th) {                 // притягивание к углам, кратным 30° и 45°
+    const deg = th * 180 / PI;
+    let best = deg, bd = 1e9;
+    for (const step of [30, 45]) {
+      const m = Math.round(deg / step) * step;
+      const d = Math.abs(deg - m);
+      if (d < bd) { bd = d; best = m; }
+    }
+    return bd <= 3 ? best * PI / 180 : th;
+  }
+
+  function tableDeg(th) {                  // целое число градусов, если угол табличный, иначе null
+    const deg = th * 180 / PI;
+    const r = Math.round(deg);
+    if (Math.abs(deg - r) > 1e-7) return null;
+    const m = ((r % 360) + 360) % 360;
+    return TABLE.indexOf(m) >= 0 ? r : null;
+  }
+
+  const BASE = { 0: ['1', '0'], 30: ['√3/2', '1/2'], 45: ['√2/2', '√2/2'], 60: ['1/2', '√3/2'] };
+  const neg = s => (s === '0' ? '0' : '−' + s);
+  function exactCS(degInt) {               // точные значения cos и sin для табличного угла
+    const m = ((degInt % 360) + 360) % 360;
+    const q = Math.floor(m / 90), r = m - 90 * q;
+    const [c, s] = BASE[r];
+    if (q === 0) return [c, s];
+    if (q === 1) return [neg(s), c];
+    if (q === 2) return [neg(c), neg(s)];
+    return [s, neg(c)];
+  }
+
+  function fracPi(degInt) {                // угол в радианах в виде k·π/n
+    if (degInt === 0) return '0';
+    const g = gcd(degInt, 180);
+    const num = degInt / g, den = 180 / g;
+    const sign = num < 0 ? '−' : '';
+    const an = Math.abs(num);
+    return sign + (an === 1 ? '' : an) + 'π' + (den > 1 ? '/' + den : '');
+  }
+
+  const dec = (x, n) => {
+    let s = Math.abs(x) < 0.5 * Math.pow(10, -n) ? 0 : x;
+    let t = s.toFixed(n).replace('.', ',');
+    return t.startsWith('-') ? '−' + t.slice(1) : t;
+  };
+
+
+  /* ---------- мини-отрисовщик формул (дроби и корни как в LaTeX) ---------- */
+  const MF = '"STIX Two Text","Cambria Math","Latin Modern Roman","Times New Roman",Times,serif';
+  const HALO = 'rgba(251,251,250,0.96)';
+  const T  = (s, it) => ({ t: 'txt', s: s, it: !!it });
+  const SQ = s => ({ t: 'sqrt', s: s });
+  const FR = (n, d) => ({ t: 'frac', n: n, d: d });
+  const SEQ = function () { return { t: 'seq', a: Array.prototype.slice.call(arguments).filter(Boolean) }; };
+  const setF = (fs, it) => { ctx.font = (it ? 'italic ' : '') + fs + 'px ' + MF; };
+  const AXIS = 0.28, SC = 0.9;                       // высота оси дроби и масштаб числителя/знаменателя
+
+  function meas(n, fs) {
+    if (n.t === 'txt') { setF(fs, n.it); return { w: ctx.measureText(n.s).width, a: fs * 0.76, d: fs * 0.08 }; }
+    if (n.t === 'sqrt') { setF(fs, false); return { w: fs * 0.62 + ctx.measureText(n.s).width + fs * 0.06, a: fs * 0.92, d: fs * 0.08 }; }
+    if (n.t === 'seq') {
+      let w = 0, a = 0, d = 0;
+      for (const k of n.a) { const m = meas(k, fs); w += m.w; a = Math.max(a, m.a); d = Math.max(d, m.d); }
+      return { w: w, a: a, d: d };
+    }
+    const f = fs * SC, gap = fs * 0.14;                // дробь
+    const mn = meas(n.n, f), md = meas(n.d, f);
+    return { w: Math.max(mn.w, md.w) + fs * 0.22,
+             a: fs * AXIS + gap + mn.d + mn.a,
+             d: -fs * AXIS + gap + md.a + md.d };
+  }
+
+  function drawNode(n, x, yb, fs, color, pass) {
+    if (n.t === 'txt') {
+      setF(fs, n.it); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      if (pass === 0) { ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3.5, fs * 0.3); ctx.strokeStyle = HALO; ctx.strokeText(n.s, x, yb); }
+      else { ctx.fillStyle = color; ctx.fillText(n.s, x, yb); }
+      return;
+    }
+    if (n.t === 'seq') {
+      let xx = x;
+      for (const k of n.a) { drawNode(k, xx, yb, fs, color, pass); xx += meas(k, fs).w; }
+      return;
+    }
+    const lwid = Math.max(1.3, fs * 0.07);
+    function stroke(drawPath) {
+      ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
+      if (pass === 0) { ctx.strokeStyle = HALO; ctx.lineWidth = lwid + Math.max(3.5, fs * 0.3); }
+      else { ctx.strokeStyle = color; ctx.lineWidth = lwid; }
+      ctx.beginPath(); drawPath(); ctx.stroke();
+    }
+    if (n.t === 'sqrt') {                              // радикал: галочка и черта над подкоренным числом
+      setF(fs, false);
+      const wi = ctx.measureText(n.s).width, u = fs;
+      stroke(function () {
+        ctx.moveTo(x + 0.03 * u, yb - 0.30 * u);
+        ctx.lineTo(x + 0.14 * u, yb - 0.38 * u);
+        ctx.lineTo(x + 0.31 * u, yb + 0.05 * u);
+        ctx.lineTo(x + 0.56 * u, yb - 0.86 * u);
+        ctx.lineTo(x + 0.62 * u + wi + 0.05 * u, yb - 0.86 * u);
+      });
+      drawNode(T(n.s), x + 0.62 * u, yb, fs, color, pass);
+      return;
+    }
+    // дробь: числитель, черта, знаменатель
+    const f = fs * SC, gap = fs * 0.14, w = meas(n, fs).w;
+    const mn = meas(n.n, f), md = meas(n.d, f);
+    const ybar = yb - fs * AXIS;
+    stroke(function () { ctx.moveTo(x + fs * 0.04, ybar); ctx.lineTo(x + w - fs * 0.04, ybar); });
+    drawNode(n.n, x + (w - mn.w) / 2, ybar - gap - mn.d, f, color, pass);
+    drawNode(n.d, x + (w - md.w) / 2, ybar + gap + md.a, f, color, pass);
+  }
+
+  // cyp — вертикальная координата оси формулы (середина черты дроби)
+  function drawMath(node, xp, cyp, fs, color, align) {
+    const m = meas(node, fs);
+    const x0 = align === 'left' ? xp : (align === 'right' ? xp - m.w : xp - m.w / 2);
+    const yb = cyp + fs * AXIS;
+    drawNode(node, x0, yb, fs, color, 0);
+    drawNode(node, x0, yb, fs, color, 1);
+    return m;
+  }
+
+  function exactNode(str) {                            // '−√3/2' -> минус, дробь с корнем
+    const neg = str.charAt(0) === '−', core = neg ? str.slice(1) : str;
+    const sign = neg ? T('−') : null;
+    if (core.indexOf('/') >= 0) {
+      const p = core.split('/');
+      const num = p[0].charAt(0) === '√' ? SQ(p[0].slice(1)) : T(p[0]);
+      return SEQ(sign, FR(num, T(p[1])));
+    }
+    return SEQ(sign, core.charAt(0) === '√' ? SQ(core.slice(1)) : T(core));
+  }
+
+  function fracPiNode(degInt) {                        // k·π/n как дробь
+    if (degInt === 0) return T('0');
+    const g = gcd(degInt, 180);
+    const num = degInt / g, den = 180 / g, an = Math.abs(num);
+    const sign = num < 0 ? T('−') : null;
+    const top = T((an === 1 ? '' : String(an)) + 'π');
+    return SEQ(sign, den > 1 ? FR(top, T(String(den))) : top);
+  }
+
+
+  /* ---------- промежуток, введённый вручную ---------- */
+  function parseAngle(str, unit) {                     // -> радианы или NaN
+    let t = String(str).trim().toLowerCase();
+    if (!t) return NaN;
+    t = t.replace(/,/g, '.').replace(/π/g, 'pi').replace(/[−–—]/g, '-').replace(/[×·]/g, '*');
+    let deg = unit === 'deg';
+    if (/°|град|deg/.test(t)) { deg = true; t = t.replace(/°|град[а-я]*|deg[a-z]*/g, ''); }
+    else if (/pi/.test(t)) { deg = false; }
+    t = t.replace(/(\d|\))\s*pi/g, '$1*pi').replace(/pi\s*(\d|\()/g, 'pi*$1');
+    t = t.replace(/pi/g, '(3.141592653589793)');
+    if (!/^[0-9+\-*\/().\s]+$/.test(t)) return NaN;
+    let v;
+    try { v = Function('"use strict";return (' + t + ')')(); } catch (e) { return NaN; }
+    if (typeof v !== 'number' || !isFinite(v)) return NaN;
+    return deg ? v * PI / 180 : v;
+  }
+
+  const ia = document.getElementById('ia'), ib = document.getElementById('ib');
+  const iu = document.getElementById('iu'), istat = document.getElementById('istat');
+  const iaIn = document.getElementById('ia_in'), ibIn = document.getElementById('ib_in');
+
+  function lenText(rad) {
+    const deg = rad * 180 / PI, td = tableDeg(rad);
+    return td !== null ? fracPi(td) + ' = ' + td + '°' : dec(rad, 3) + ' рад ≈ ' + dec(deg, 1) + '°';
+  }
+
+  function readInterval() {
+    const A = parseAngle(ia.value, iu.value), B = parseAngle(ib.value, iu.value);
+    const empty = !ia.value.trim() && !ib.value.trim();
+    ia.classList.toggle('bad', !empty && ia.value.trim() !== '' && isNaN(A));
+    ib.classList.toggle('bad', !empty && ib.value.trim() !== '' && isNaN(B));
+    istat.classList.remove('err');
+    if (empty) {
+      ivl = null;
+      istat.textContent = 'Примеры: π/6, 5π/6, -pi/4, 2pi/3, 150, 30°. Дуга идёт от начала к концу против часовой стрелки.';
+    } else if (isNaN(A) || isNaN(B)) {
+      ivl = null;
+      istat.classList.add('err');
+      istat.textContent = 'Введите оба конца, например π/6 и 5π/6 (не удалось прочитать значение)';
+    } else {
+      const raw = B - A;
+      let len, full = false, spiral = false;
+      if (Math.abs(raw) < 1e-9) { len = 0; }
+      else if (raw > 2 * PI + 1e-9) { len = raw; spiral = true; }               // больше оборота: улитка
+      else if (Math.abs(raw - 2 * PI) <= 1e-9) { len = 2 * PI; full = true; }
+      else { len = ((raw % (2 * PI)) + 2 * PI) % (2 * PI); if (len < 1e-9) { len = 2 * PI; full = true; } }
+      ivl = { a: A, len: len, full: full, spiral: spiral, inA: iaIn.checked, inB: ibIn.checked };
+      istat.textContent = full ? 'Выделена вся окружность'
+        : (len === 0 ? 'Выделена одна точка'
+        : (spiral ? 'Длина промежутка: ' + lenText(len) + ' — больше оборота, показана улитка'
+                  : 'Длина дуги: ' + lenText(len)));
+    }
+    draw();
+  }
+
+
+
+  /* ---------- ввод угла и значений на осях ---------- */
+  const angIn = document.getElementById('ang');
+  const vin = { sin: document.getElementById('vsin'), cos: document.getElementById('vcos'),
+                tg: document.getElementById('vtg'), ctg: document.getElementById('vctg') };
+  const vstat = document.getElementById('vstat');
+  const vals = { sin: [], cos: [], tg: [], ctg: [] };      // [{ v: значение, i: номер в поле }]
+  const vitems = { sin: [], cos: [], tg: [], ctg: [] };   // тексты значений из полей
+
+  function parseValue(str) {                           // 1/2, −√2/2, sqrt(3)/2, 0,5 ...
+    let t = String(str).trim().toLowerCase();
+    if (!t) return NaN;
+    t = t.replace(/,/g, '.').replace(/[−–—]/g, '-').replace(/[×·]/g, '*').replace(/корень|sqrt/g, '√');
+    t = t.replace(/√\s*(\d+(?:\.\d+)?)/g, 'S($1)').replace(/√\s*\(/g, 'S(');
+    t = t.replace(/(\d|\))\s*S\(/g, '$1*S(');
+    if (!/^[0-9+\-*\/().\sS]+$/.test(t)) return NaN;
+    t = t.replace(/S\(/g, 'Math.sqrt(');
+    try { const v = Function('"use strict";return (' + t + ')')(); return (typeof v === 'number' && isFinite(v)) ? v : NaN; }
+    catch (e) { return NaN; }
+  }
+
+  function exactVal(kind, v) {                         // точная запись табличного значения или null
+    const a = Math.abs(v), sg = v < 0 ? '−' : '';
+    const tbl = (kind === 'sin' || kind === 'cos')
+      ? [[0, '0'], [0.5, '1/2'], [Math.SQRT1_2, '√2/2'], [Math.sqrt(3) / 2, '√3/2'], [1, '1']]
+      : [[0, '0'], [Math.sqrt(3) / 3, '√3/3'], [1, '1'], [Math.sqrt(3), '√3']];
+    for (const e of tbl) if (Math.abs(a - e[0]) < 1e-9) return (e[0] === 0 ? '' : sg) + e[1];
+    return null;
+  }
+  function valNode(kind, v) {
+    const ex = exactVal(kind, v);
+    return ex !== null ? exactNode(ex) : SEQ(T('≈ ' + dec(v, 3)));
+  }
+
+  function angNode(ang) {                              // угол как узел формулы; null, если угол нулевой
+    const deg = ang * 180 / PI, r = Math.round(deg);
+    if (Math.abs(deg) < 1e-7) return null;
+    if (Math.abs(deg - r) < 1e-7 && TABLE.indexOf(((r % 360) + 360) % 360) >= 0) return fracPiNode(r);
+    return SEQ(T('≈ ' + dec(ang, 3)));
+  }
+  function serNode(ang, per) {                         // «угол + 2πk» / «угол + πk»
+    const an = angNode(ang);
+    return SEQ(an, an ? T(' + ') : null, T(per === 2 ? '2π' : 'π'), T('k', true));
+  }
+  function serPlain(ang, per) {
+    const deg = ang * 180 / PI, r = Math.round(deg);
+    let a;
+    if (Math.abs(deg) < 1e-7) a = '';
+    else if (Math.abs(deg - r) < 1e-7 && TABLE.indexOf(((r % 360) + 360) % 360) >= 0) a = fracPi(r) + ' + ';
+    else a = '≈ ' + dec(ang, 3) + ' + ';
+    return a + (per === 2 ? '2πk' : 'πk');
+  }
+
+  function series(kind, v) {                           // решения уравнения: точки на окружности и период
+    if (kind === 'sin') {
+      const a1 = Math.asin(clamp(v, -1, 1)), a2 = PI - a1, out = [{ pts: [a1], lab: a1, per: 2 }];
+      if (Math.abs(a1 - a2) > 1e-9) out.push({ pts: [a2], lab: a2, per: 2 });
+      return out;
+    }
+    if (kind === 'cos') {
+      const a1 = Math.acos(clamp(v, -1, 1)), out = [{ pts: [a1], lab: a1, per: 2 }];
+      if (a1 > 1e-9 && Math.abs(a1 - PI) > 1e-9) out.push({ pts: [-a1], lab: -a1, per: 2 });
+      return out;
+    }
+    const a = kind === 'tg' ? Math.atan(v) : Math.atan2(1, v);
+    return [{ pts: [a, a + PI], lab: a, per: 1 }];
+  }
+
+  function readValues() {
+    const lines = []; let err = false;
+    for (const k of ['sin', 'cos', 'tg', 'ctg']) {
+      const el = vin[k], items = el.value.split(';').map(x => x.trim());
+      vitems[k] = items; vals[k] = []; el.classList.remove('bad');
+      items.forEach((raw, i) => {
+        if (!raw) return;
+        const v = parseValue(raw);
+        if (isNaN(v)) { el.classList.add('bad'); lines.push(k + ': не удалось прочитать «' + raw + '»'); err = true; return; }
+        if ((k === 'sin' || k === 'cos') && Math.abs(v) > 1 + 1e-12) {
+          el.classList.add('bad'); lines.push(k + ' α = ' + dec(v, 3) + ': решений нет, значение должно быть от −1 до 1'); err = true; return;
+        }
+        vals[k].push({ v: v, i: i });
+        const ex = exactVal(k, v), vs = ex !== null ? ex : dec(v, 3);
+        const fm = sr => { const t = serPlain(sr.lab, sr.per); return t.charAt(0) === '≈' ? 'α ' + t : 'α = ' + t; };
+        lines.push(k + ' α = ' + vs + ':  ' + series(k, v).map(fm).join(';  '));
+      });
+    }
+    vstat.classList.toggle('err', err);
+    vstat.textContent = lines.join('\n');
+    draw();
+  }
+
+  function addMark() {                                 // добавить крестик; основная точка не меняется
+    const raw = angIn.value.trim();
+    if (!raw) return;
+    const v = parseAngle(raw, iu.value);
+    angIn.classList.toggle('bad', isNaN(v));
+    if (isNaN(v)) return;
+    const same = marks.find(m => Math.abs(m.ang - v) < 1e-9);
+    if (same) selMark = same.id;
+    else marks.push({ id: nextMarkId++, ang: v });
+    angIn.value = '';
+    draw();
+  }
+
+  /* табличные значения tg и ctg (период 180°); null — не существует */
+  const TG  = { 0: '0', 30: '√3/3', 45: '1', 60: '√3', 90: null, 120: '−√3', 135: '−1', 150: '−√3/3' };
+  const CTG = { 0: null, 30: '√3', 45: '1', 60: '√3/3', 90: '0', 120: '−√3/3', 135: '−1', 150: '−√3' };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  /* ---------- размеры ---------- */
+  function resize() {
+    const wrap = cv.parentElement;
+    dpr = window.devicePixelRatio || 1;
+    W = wrap.clientWidth; H = wrap.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cx = W / 2; cy = H / 2;
+    narrow = W < 560 || H < 420;
+    if (narrow) {                                      // слева ~52 px под подписи углов, справа ~100 px под тангенсы
+      const sideL = 52, sideR = 100;
+      R = Math.max(52, Math.min(Math.min(W, H) * 0.34, (W - sideL - sideR) / 2, (H - 120) / 2));
+      cx = Math.max(0, (W - 2 * R - sideL - sideR) / 2) + sideL + R;
+    } else R = Math.max(80, Math.min(W, H) * 0.32);
+    draw();
+  }
+
+  /* ---------- рисование ---------- */
+  function halo(text, x, y, color, align, base) {
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = base || 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(251,251,250,0.95)';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+
+  function arrowHead(x, y, ang, size, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - size * Math.cos(ang - 0.38), y - size * Math.sin(ang - 0.38));
+    ctx.lineTo(x - size * Math.cos(ang + 0.38), y - size * Math.sin(ang + 0.38));
+    ctx.closePath(); ctx.fill();
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    hits = [];
+
+    const th = snapBox.checked ? snapAngle(theta) : theta;
+    const td = tableDeg(th);
+    const c = Math.cos(th), s = Math.sin(th);
+    const px = cx + R * c, py = cy - R * s;           // точка на окружности
+    const fs = Math.max(narrow ? 13 : 12, Math.round(R * 0.07));    // базовый размер шрифта
+    const ext = R + (narrow ? 50 : Math.max(78, R * 0.36));            // длина осей
+
+    // рамка с углом: положение считаем заранее, чтобы подписи линий её не перекрывали
+    const degVal = th * 180 / PI, fp = fs + 4;
+    let pnode;
+    if (td !== null) pnode = SEQ(T('α', true), T(' = '), fracPiNode(td), T(' = ' + String(td).replace('-', '−') + '°'));
+    else pnode = SEQ(T('α', true), T(' ≈ ' + dec(th, 3) + ' рад ≈ ' + dec(degVal, 1) + '°'));
+    const mp = meas(pnode, fp);
+    const ptw = mp.w + 20, pth = Math.max(fp + 14, mp.a + mp.d + 14);
+    if (!pillRel) pillRel = { dx: -1.4, dy: 0.95 };
+    const plx = clamp(cx + pillRel.dx * R, ptw / 2 + 4, W - ptw / 2 - 4);
+    const ply = clamp(cy + pillRel.dy * R, pth / 2 + 4, H - pth / 2 - 4);
+    const pill = { x0: plx - ptw / 2, x1: plx + ptw / 2, y0: ply - pth / 2, y1: ply + pth / 2 };
+    pillRect = pill;
+    const hit = (x0, y0, x1, y1) => !(x1 < pill.x0 - 4 || x0 > pill.x1 + 4 || y1 < pill.y0 - 4 || y0 > pill.y1 + 4);
+    function freeY(y, x0, x1, h) {                       // сдвинуть подпись по вертикали, если она попала под рамку
+      if (!hit(x0, y - h / 2, x1, y + h / 2)) return y;
+      const cand = [pill.y1 + h / 2 + 6, pill.y0 - h / 2 - 6].filter(v => v > h / 2 + 4 && v < H - h / 2 - 4);
+      if (!cand.length) return y;
+      return cand.reduce((a, b) => Math.abs(a - y) <= Math.abs(b - y) ? a : b);
+    }
+    function freeX(x, w, y0, y1) {                       // то же по горизонтали
+      if (!hit(x - w / 2, y0, x + w / 2, y1)) return x;
+      const cand = [pill.x0 - w / 2 - 8, pill.x1 + w / 2 + 8].filter(v => v > w / 2 + 4 && v < W - w / 2 - 4);
+      if (!cand.length) return x;
+      return cand.reduce((a, b) => Math.abs(a - x) <= Math.abs(b - x) ? a : b);
+    }
+
+    // подписи внутри окружности: если места заняты (значения совпали), подпись смещается вглубь или вбок
+    const placed = [];
+    const overl = (a, b) => !(a.x1 + 3 < b.x0 || a.x0 - 3 > b.x1 || a.y1 + 3 < b.y0 || a.y0 - 3 > b.y1);
+    function placeLabel(ang, rad, pw, ph) {
+      const dx = Math.cos(ang), dy = -Math.sin(ang), tx = -dy, ty = dx;
+      const inset = 20 + Math.abs(dx) * pw / 2 + Math.abs(dy) * ph / 2;
+      const step = ph + 6, ts = pw * 0.7 + 8;
+      const offs = [[0, 0], [step, 0], [2 * step, 0], [0, ts], [0, -ts], [step, ts], [step, -ts],
+                    [3 * step, 0], [2 * step, ts], [2 * step, -ts], [4 * step, 0]];
+      const mk = o => {
+        const x = cx + (rad - inset - o[0]) * dx + o[1] * tx, y = cy + (rad - inset - o[0]) * dy + o[1] * ty;
+        return { x: x, y: y, moved: o[0] !== 0 || o[1] !== 0,
+                 r: { x0: x - pw / 2, y0: y - ph / 2, x1: x + pw / 2, y1: y + ph / 2 } };
+      };
+      let best = null;
+      for (const o of offs) { const b = mk(o); if (!placed.some(q => overl(q, b.r)) && !overl(pill, b.r)) { best = b; break; } }
+      if (!best) best = mk(offs[0]);
+      placed.push(best.r);
+      return best;
+    }
+    function leader(ang, rad, b, col) {                  // тонкая линия от точки к смещённой подписи
+      if (!b.moved) return;
+      ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = 0.6; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(cx + rad * Math.cos(ang), cy - rad * Math.sin(ang)); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.restore();
+    }
+
+    /* оси */
+    ctx.strokeStyle = '#444'; ctx.lineWidth = 1.5; ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(cx - ext, cy); ctx.lineTo(cx + ext, cy);
+    ctx.moveTo(cx, cy + ext); ctx.lineTo(cx, cy - ext);
+    ctx.stroke();
+    arrowHead(cx + ext, cy, 0, 11, '#444');
+    arrowHead(cx, cy - ext, -PI / 2, 11, '#444');
+    drawMath(SEQ(T('cos '), T('α', true)), cx + ext + 8, cy - fs * 1.3, fs + 3, BLUE, 'left');
+    drawMath(SEQ(T('sin '), T('α', true)), cx + 26, Math.max(cy - ext + fs * 1.1, fs + 14), fs + 3, RED, 'left');
+
+    /* закраска сектора выделенного промежутка */
+    if (ivl && ivl.len > 0 && !ivl.spiral) {
+      ctx.fillStyle = 'rgba(31,157,85,0.10)';
+      ctx.beginPath();
+      if (ivl.full) ctx.arc(cx, cy, R, 0, 2 * PI);
+      else { ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -ivl.a, -(ivl.a + ivl.len), true); ctx.closePath(); }
+      ctx.fill();
+      if (!ivl.full) {
+        ctx.strokeStyle = 'rgba(31,157,85,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(ivl.a), cy - R * Math.sin(ivl.a));
+        ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(ivl.a + ivl.len), cy - R * Math.sin(ivl.a + ivl.len));
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+
+    /* окружность */
+    ctx.strokeStyle = DARK; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * PI); ctx.stroke();
+    if (ivl && ivl.len > 0) {                            // выделение промежутка: тонкая дуга или улитка
+      ctx.strokeStyle = GREEN; ctx.lineWidth = 3.6; ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      if (ivl.spiral) {
+        const turns = ivl.len / (2 * PI), pitch = Math.min(R * 0.07, R * 0.72 / turns);
+        const steps = Math.min(40000, Math.ceil(ivl.len / 0.04));
+        let lastx = 0, lasty = 0, lasta = 0;
+        for (let i = 0; i <= steps; i++) {
+          const t = ivl.len * i / steps, ang = ivl.a + t, rad = R - pitch * t / (2 * PI);
+          const x = cx + rad * Math.cos(ang), y = cy - rad * Math.sin(ang);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          lastx = x; lasty = y; lasta = ang;
+        }
+        ctx.stroke();
+        arrowHead(lastx, lasty, Math.atan2(-Math.cos(lasta), -Math.sin(lasta)), 10, GREEN);   // направление: против часовой
+      } else {
+        if (ivl.full) ctx.arc(cx, cy, R, 0, 2 * PI);
+        else ctx.arc(cx, cy, R, -ivl.a, -(ivl.a + ivl.len), true);
+        ctx.stroke();
+      }
+    }
+
+    /* засечки (и подписи) табличных углов */
+    for (const d of TABLE) {
+      const a = d * PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+      ctx.strokeStyle = '#666'; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cx + (R - 6) * ca, cy - (R - 6) * sa);
+      ctx.lineTo(cx + (R + 6) * ca, cy - (R + 6) * sa);
+      ctx.stroke();
+      const onThis = td !== null && ((td % 360) + 360) % 360 === d;
+      if (labelsOn && !onThis) {
+        let val = d;                                     // подпись: значение из [начало; начало + 2π)
+        if (ivl && relabelBox.checked) {
+          const aDeg = ivl.a * 180 / PI;
+          val = d + 360 * Math.ceil((aDeg - d) / 360 - 1e-9);
+        }
+        const node = fracPiNode(val), m = meas(node, fs);
+        const degH = fs * 0.95, hr = m.a + m.d, total = hr + fs * 0.18 + degH;
+        const rr = R + Math.max(28, fs * 2.1) + Math.abs(sa) * (total / 2 - fs * 0.6);
+        const lx = cx + rr * ca, ly = cy - rr * sa;
+        const top = ly - total / 2;
+        drawMath(node, lx, top + m.a - fs * AXIS, fs, '#666', 'center');
+        setF(fs * 0.9, false);
+        halo(String(val).replace('-', '−') + '°', lx, top + hr + fs * 0.18 + degH / 2, '#999');
+      }
+    }
+
+    /* линии тангенсов и котангенсов */
+    const tgM = td !== null ? ((td % 180) + 180) % 180 : null;
+    function extLine(x1, y1, col, off) {                 // продолжение радиуса от центра до линии
+      let dx = x1 - cx, dy = y1 - cy; const L = Math.hypot(dx, dy);
+      if (L > 3000) { dx *= 3000 / L; dy *= 3000 / L; }
+      ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash([7, 5]); ctx.lineDashOffset = off;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dx, cy + dy); ctx.stroke();
+      ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    }
+    if (tanBox.checked) {
+      const lx = cx + R;
+      ctx.strokeStyle = TAN; ctx.lineWidth = 2; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(lx, 6); ctx.lineTo(lx, H - 6); ctx.stroke();
+      drawMath(SEQ(T('tg '), T('α', true)), lx + 12, 22, fs + 3, TAN, 'left');
+      if (Math.abs(c) < 1e-9) {
+        drawMath(T('не существует'), lx + 14, cy - R * 0.3, fs, TAN, 'left');
+      } else {
+        const tv = s / c, Ty = cy - R * tv, Tyc = clamp(Ty, 10, H - 10);
+        extLine(lx, Ty, TAN, 0);
+        if (Ty === Tyc) { ctx.fillStyle = TAN; ctx.beginPath(); ctx.arc(lx, Ty, 6, 0, 2 * PI); ctx.fill(); }
+        let nd = tgM !== null && TG[tgM] !== null ? exactNode(TG[tgM]) : SEQ(T('≈ ' + dec(tv, 3)));
+        if (Ty !== Tyc) nd = SEQ(nd, T(Ty < Tyc ? ' ↑' : ' ↓'));
+        const mt = meas(nd, fs + 2);
+        const dodge = (labelsOn && Math.abs(Ty - cy) < 38) ? 42 : 0;
+        const tx = lx + 16 + dodge, ty0 = clamp(Ty, 44, H - 44), hh = mt.a + mt.d;
+        drawMath(nd, tx, freeY(ty0, tx, tx + mt.w, hh), fs + 2, TAN, 'left');
+      }
+    }
+    if (cotBox.checked) {
+      const ly = cy - R;
+      ctx.strokeStyle = COT; ctx.lineWidth = 2; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(6, ly); ctx.lineTo(W - 6, ly); ctx.stroke();
+      drawMath(SEQ(T('ctg '), T('α', true)), W - 14, ly - fs * 1.2, fs + 3, COT, 'right');
+      if (Math.abs(s) < 1e-9) {
+        drawMath(T('не существует'), cx + R * 0.5, ly - fs * 1.4, fs, COT, 'center');
+      } else {
+        const cv = c / s, Cx = cx + R * cv, Cxc = clamp(Cx, 10, W - 10);
+        extLine(Cx, ly, COT, tanBox.checked ? 5.5 : 0);
+        if (Cx === Cxc) { ctx.fillStyle = COT; ctx.beginPath(); ctx.arc(Cx, ly, 6, 0, 2 * PI); ctx.fill(); }
+        let nd = tgM !== null && CTG[tgM] !== null ? exactNode(CTG[tgM]) : SEQ(T('≈ ' + dec(cv, 3)));
+        if (Cx !== Cxc) nd = SEQ(nd, T(Cx < Cxc ? ' →' : ' ←'));
+        const mm = meas(nd, fs + 2);
+        const nearAxis = (labelsOn && Math.abs(Cx - cx) < 52);
+        const lxx0 = nearAxis ? cx + 74 : clamp(Cx, 50, W - 60);
+        const lyc = ly - (mm.a + mm.d) / 2 - 14;
+        drawMath(nd, freeX(lxx0, mm.w, lyc - (mm.a + mm.d) / 2, lyc + (mm.a + mm.d) / 2), lyc, fs + 2, COT, 'center');
+      }
+    }
+
+    /* накопленный угол: спираль со стрелкой */
+    if (Math.abs(th) > 1e-6) {
+      const r0 = Math.max(22, R * 0.2);
+      const turns = Math.abs(th) / (2 * PI);
+      const grow = 3;
+      ctx.strokeStyle = ACC; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      const steps = Math.max(24, Math.ceil(Math.abs(th) / 0.05));
+      let ex = 0, ey = 0, ea = 0;
+      for (let i = 0; i <= steps; i++) {
+        const t = th * i / steps;
+        const rad = r0 + grow * Math.min(Math.abs(t) / (2 * PI), 10);
+        const x = cx + rad * Math.cos(t), y = cy - rad * Math.sin(t);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        ex = x; ey = y; ea = t;
+      }
+      ctx.stroke();
+      // направление стрелки: касательная в конце спирали
+      const dir = th > 0 ? 1 : -1;
+      const tangent = Math.atan2(-Math.cos(ea) * dir, -Math.sin(ea) * dir);
+      arrowHead(ex, ey, tangent, 9, ACC);
+    }
+
+    /* радиус и проекции */
+    ctx.strokeStyle = DARK; ctx.lineWidth = 2; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+
+    ctx.lineWidth = 1.8; ctx.setLineDash([7, 5]);
+    ctx.strokeStyle = BLUE;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, cy); ctx.stroke();
+    ctx.strokeStyle = RED;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cx, py); ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* отметки значений на осях */
+    ctx.fillStyle = BLUE; ctx.beginPath(); ctx.arc(px, cy, 5.5, 0, 2 * PI); ctx.fill();
+    ctx.fillStyle = RED;  ctx.beginPath(); ctx.arc(cx, py, 5.5, 0, 2 * PI); ctx.fill();
+
+    let cNode, sNode;
+    if (td !== null) { const ex = exactCS(td); cNode = exactNode(ex[0]); sNode = exactNode(ex[1]); }
+    else { cNode = SEQ(T('≈ ' + dec(c, 3))); sNode = SEQ(T('≈ ' + dec(s, 3))); }
+
+    /* статические подписи осей (1, −1, 0) */
+    setF(fs, false);
+    const hideX = v => Math.abs(px - v) < fs * 3.2;
+    const hideY = v => Math.abs(py - v) < fs * 2.2;
+    const inn = fs * 1.2;
+    if (!hideX(cx + R)) halo('1', cx + R - inn, cy + fs * 1.3, '#555');
+    if (!hideX(cx - R)) halo('−1', cx - R + inn + 4, cy + fs * 1.3, '#555');
+    if (!hideY(cy - R)) halo('1', cx - fs * 0.9, cy - R + inn, '#555', 'right');
+    if (!hideY(cy + R)) halo('−1', cx - fs * 0.9, cy + R - inn, '#555', 'right');
+    if (!(hideX(cx) || hideY(cy))) halo('0', cx - fs * 0.8, cy + fs * 1.2, '#555', 'right');
+
+    /* подписи значений косинуса и синуса */
+    const fv = fs + 4;
+    const mc = meas(cNode, fv), ms = meas(sNode, fv);
+    const cHalf = (mc.a + mc.d) / 2 + fs * 0.8;
+    const cAxisY = s >= 0 ? cy + cHalf + fs * 0.2 : cy - cHalf - fs * 0.2;   // подпись cos — по другую сторону от пунктира
+    drawMath(cNode, px, cAxisY, fv, BLUE, 'center');
+    const sx2 = c >= 0 ? cx - fs * 0.9 : cx + fs * 0.9;                       // подпись sin — по другую сторону от пунктира
+    drawMath(sNode, sx2, py, fv, RED, c >= 0 ? 'right' : 'left');
+
+    /* значения, введённые на осях: точки на окружности, формулы «угол + 2πk» / «угол + πk» */
+    {
+      const UCOL = { sin: RED, cos: BLUE, tg: TAN, ctg: COT };
+      const ring = (x, y, col) => { ctx.lineWidth = 2.4; ctx.strokeStyle = col; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 2 * PI); ctx.fill(); ctx.stroke(); };
+      const dot = (x, y, col, hollow) => {
+        ctx.beginPath(); ctx.arc(x, y, hollow ? 6.5 : 7, 0, 2 * PI);
+        if (hollow) { ctx.fillStyle = '#fff'; ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.fill(); ctx.stroke(); }
+        else { ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.fill(); ctx.stroke(); }
+      };
+      const dashLine = (x1, y1, x2, y2, col) => {
+        let dx = x2 - x1, dy = y2 - y1; const L = Math.hypot(dx, dy);
+        if (L > 3000) { dx *= 3000 / L; dy *= 3000 / L; }
+        ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + dx, y1 + dy); ctx.stroke(); ctx.setLineDash([]);
+      };
+      const inLabel = (ang, node, col, faded) => {       // подпись внутри окружности
+        const m = meas(node, fs), pw = m.w + 14, ph = Math.max(fs + 8, m.a + m.d + 8);
+        const b = placeLabel(ang, R, pw, ph), x = b.x, y = b.y;
+        ctx.globalAlpha = faded ? 0.35 : 1;
+        leader(ang, R, b, col);
+        ctx.fillStyle = 'rgba(255,255,255,0.93)'; ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+        roundRect(x - pw / 2, y - ph / 2, pw, ph, 6); ctx.fill(); ctx.stroke();
+        drawNode(node, x - m.w / 2, y + (m.a - m.d) / 2, fs, col, 1);
+        ctx.globalAlpha = 1;
+        return b.r;
+      };
+      // места колец на осях заняты: подписи не должны закрывать «ручки» для перетаскивания
+      for (const kind of ['sin', 'cos', 'tg', 'ctg']) for (const item of vals[kind]) {
+        const v = item.v;
+        const q = kind === 'sin' ? [cx, cy - R * v] : kind === 'cos' ? [cx + R * v, cy]
+                : kind === 'tg' ? [cx + R, cy - R * v] : [cx + R * v, cy - R];
+        placed.push({ x0: q[0] - 11, y0: q[1] - 11, x1: q[0] + 11, y1: q[1] + 11 });
+      }
+      for (const kind of ['sin', 'cos', 'tg', 'ctg']) for (const item of vals[kind]) {
+        const v = item.v;
+        const col = UCOL[kind], ser = series(kind, v);
+        const P = a => [cx + R * Math.cos(a), cy - R * Math.sin(a)];
+        const pts = []; ser.forEach(sr => sr.pts.forEach(a => pts.push(P(a))));
+        const vn = valNode(kind, v), mv = meas(vn, fs + 2);
+        if (kind === 'sin') {
+          const ya = cy - R * v;
+          const x1 = Math.min(...pts.map(q => q[0])), x2 = Math.max(...pts.map(q => q[0]));
+          dashLine(x1, ya, x2, ya, col);
+          ring(cx, ya, col);
+          hits.push({ t: 'val', kind: kind, idx: item.i, seg: [x1, ya, x2, ya] });
+          hits.push({ t: 'val', kind: kind, idx: item.i, x: cx, y: ya, r: 11 });
+          drawMath(vn, cx - 14, ya, fs + 2, col, 'right');
+        } else if (kind === 'cos') {
+          const xa = cx + R * v;
+          const y1 = Math.min(...pts.map(q => q[1])), y2 = Math.max(...pts.map(q => q[1]));
+          dashLine(xa, y1, xa, y2, col);
+          ring(xa, cy, col);
+          hits.push({ t: 'val', kind: kind, idx: item.i, seg: [xa, y1, xa, y2] });
+          hits.push({ t: 'val', kind: kind, idx: item.i, x: xa, y: cy, r: 11 });
+          const up = s >= 0;                              // подпись — по другую сторону от подписи точки
+          drawMath(vn, xa, up ? cy - (mv.a + mv.d) / 2 - 12 : cy + (mv.a + mv.d) / 2 + 12, fs + 2, col, 'center');
+        } else if (kind === 'tg') {
+          const lx = cx + R, Ty = cy - R * v;
+          if (!tanBox.checked) { ctx.strokeStyle = TAN; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(lx, 6); ctx.lineTo(lx, H - 6); ctx.stroke(); ctx.globalAlpha = 1; }
+          dashLine(pts[1][0], pts[1][1], lx, Ty, col);
+          const Tyc = clamp(Ty, 10, H - 10);
+          if (Ty === Tyc) { ring(lx, Ty, col); hits.push({ t: 'val', kind: kind, idx: item.i, x: lx, y: Ty, r: 11 }); }
+          hits.push({ t: 'val', kind: kind, idx: item.i, seg: [pts[1][0], pts[1][1], lx, Ty] });
+          const nd = Ty === Tyc ? vn : SEQ(vn, T(Ty < Tyc ? ' ↑' : ' ↓')), mt = meas(nd, fs + 2);
+          const tx = lx + 18, ty0 = clamp(Ty, 44, H - 44);
+          drawMath(nd, tx, freeY(ty0, tx, tx + mt.w, mt.a + mt.d), fs + 2, col, 'left');
+        } else {
+          const ly = cy - R, Cx = cx + R * v;
+          if (!cotBox.checked) { ctx.strokeStyle = COT; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(6, ly); ctx.lineTo(W - 6, ly); ctx.stroke(); ctx.globalAlpha = 1; }
+          dashLine(pts[1][0], pts[1][1], Cx, ly, col);
+          const Cxc = clamp(Cx, 10, W - 10);
+          if (Cx === Cxc) { ring(Cx, ly, col); hits.push({ t: 'val', kind: kind, idx: item.i, x: Cx, y: ly, r: 11 }); }
+          hits.push({ t: 'val', kind: kind, idx: item.i, seg: [pts[1][0], pts[1][1], Cx, ly] });
+          const nd = Cx === Cxc ? vn : SEQ(vn, T(Cx < Cxc ? ' →' : ' ←')), mt = meas(nd, fs + 2);
+          const lyc = ly - (mt.a + mt.d) / 2 - 14;
+          drawMath(nd, freeX(clamp(Cx, 50, W - 60), mt.w, lyc - (mt.a + mt.d) / 2, lyc + (mt.a + mt.d) / 2), lyc, fs + 2, col, 'center');
+        }
+        // точки на окружности и подписи углов
+        ser.forEach(sr => sr.pts.forEach(a => {
+          const q = P(a), key = kind + ':' + a.toFixed(5), hollow = punct.has(key);
+          dot(q[0], q[1], col, hollow);
+          hits.push({ t: 'ser', key: key, x: q[0], y: q[1], r: 11 });
+          const rc = inLabel(a, serNode(sr.lab, sr.per), col, hollow);
+          hits.push({ t: 'ser', key: key, rect: rc });
+        }));
+      }
+    }
+
+    /* отмеченные углы: чёрные крестики (на основную точку не влияют) */
+    for (const m of marks) {
+      const ca = Math.cos(m.ang), sa = Math.sin(m.ang);
+      const x = cx + R * ca, y = cy - R * sa, sel = (m.id === selMark);
+      const dgm = tableDeg(m.ang);
+      const nd = dgm !== null ? SEQ(fracPiNode(dgm), T(' = ' + String(dgm).replace('-', '−') + '°'))
+                              : SEQ(T(dec(m.ang, 3) + ' рад ≈ ' + dec(m.ang * 180 / PI, 1) + '°'));
+      const mm = meas(nd, fs);
+      const lb = placeLabel(m.ang, R, mm.w + 8, mm.a + mm.d + 6);
+      leader(m.ang, R, lb, '#111');
+      drawMath(nd, lb.x, lb.y, fs, sel ? '#c25e00' : '#111', 'center');
+      if (sel) {
+        ctx.strokeStyle = ACC; ctx.lineWidth = 2.4; ctx.fillStyle = 'rgba(240,138,0,0.15)';
+        ctx.beginPath(); ctx.arc(x, y, 13, 0, 2 * PI); ctx.fill(); ctx.stroke();
+      }
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 6.5;
+      ctx.beginPath(); ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x - 7, y + 7); ctx.lineTo(x + 7, y - 7); ctx.stroke();
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x - 7, y + 7); ctx.lineTo(x + 7, y - 7); ctx.stroke();
+      ctx.lineCap = 'butt';
+      hits.push({ t: 'mark', id: m.id, x: x, y: y, r: 14 });
+    }
+
+    /* концы выделенного промежутка */
+    if (ivl) {
+      let endR = R;
+      if (ivl.spiral) { const turns = ivl.len / (2 * PI); endR = R - Math.min(R * 0.07, R * 0.72 / turns) * turns; }
+      const ends = ivl.len === 0 ? [[ivl.a, true, R]]
+        : (ivl.full ? [] : [[ivl.a, ivl.inA, R], [ivl.a + ivl.len, ivl.inB, endR]]);
+      for (const e of ends) {
+        const ang = e[0], rad = e[2], ex = cx + rad * Math.cos(ang), ey = cy - rad * Math.sin(ang);
+        ctx.lineWidth = 2.6; ctx.strokeStyle = GREEN;
+        ctx.fillStyle = e[1] ? GREEN : '#fff';
+        ctx.beginPath(); ctx.arc(ex, ey, 6, 0, 2 * PI); ctx.fill(); ctx.stroke();
+        const dg = tableDeg(ang);
+        const nd = dg !== null ? fracPiNode(dg) : T('≈ ' + dec(ang, 3));
+        const m = meas(nd, fs);
+        const lb = placeLabel(ang, rad, m.w + 8, m.a + m.d + 6);
+        leader(ang, rad, lb, '#157a40');
+        drawMath(nd, lb.x, lb.y, fs, '#157a40', 'center');
+      }
+    }
+
+    /* точка на окружности */
+    ctx.fillStyle = ACC; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(px, py, 10, 0, 2 * PI); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#a65b00'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(px, py, 10, 0, 2 * PI); ctx.stroke();
+
+    /* подпись угла рядом с точкой */
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = ACC; ctx.lineWidth = 1.8;
+    roundRect(plx - ptw / 2, ply - pth / 2, ptw, pth, 8);
+    ctx.fill(); ctx.stroke();
+    drawNode(pnode, plx - mp.w / 2, ply + (mp.a - mp.d) / 2, fp, DARK, 1);
+    delMark.hidden = selMark === null;
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* ---------- перетаскивание ---------- */
+  function rawAngle(e) {
+    const r = cv.getBoundingClientRect();
+    const x = e.clientX - r.left - cx, y = e.clientY - r.top - cy;
+    return Math.atan2(-y, x);
+  }
+
+  function distSeg(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy;
+    let t = L2 ? ((px - x1) * dx + (py - y1) * dy) / L2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  function fmtVal(kind, v) {                           // значение для поля ввода: табличное — точной записью
+    if (snapBox.checked) {
+      const sc = (kind === 'sin' || kind === 'cos');
+      const tbl = sc ? [0, 0.5, Math.SQRT1_2, Math.sqrt(3) / 2, 1] : [0, Math.sqrt(3) / 3, 1, Math.sqrt(3)];
+      const tol = sc ? 0.018 : 0.03;
+      for (const e of tbl) for (const sg of [1, -1]) {
+        const x = sg * e;
+        if (Math.abs(v - x) < tol) { const ex = exactVal(kind, x); if (ex !== null) return ex; }
+      }
+    }
+    return dec(v, 3);
+  }
+
+  function setValueFromPointer(kind, idx, x, y) {           // перетаскивание линии меняет введённое значение
+    let v;
+    if (kind === 'sin') v = clamp((cy - y) / R, -1, 1);
+    else if (kind === 'cos') v = clamp((x - cx) / R, -1, 1);
+    else if (kind === 'tg') { const dx = x - cx; v = Math.abs(dx) < 1 ? (cy - y >= 0 ? 1000 : -1000) : clamp((cy - y) / dx, -1000, 1000); }
+    else { const dy = cy - y; v = Math.abs(dy) < 1 ? (x - cx >= 0 ? 1000 : -1000) : clamp((x - cx) / dy, -1000, 1000); }
+    const items = vitems[kind].slice(); items[idx] = fmtVal(kind, v);
+    vin[kind].value = items.join('; ');
+    readValues();
+  }
+
+  function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function hitTest(x, y) {
+    if (pillRect && x >= pillRect.x0 && x <= pillRect.x1 && y >= pillRect.y0 && y <= pillRect.y1) return { t: 'pill' };
+    for (let i = hits.length - 1; i >= 0; i--) {
+      const h = hits[i];
+      if (h.rect) { if (x >= h.rect.x0 && x <= h.rect.x1 && y >= h.rect.y0 && y <= h.rect.y1) return h; }
+      else if (h.seg) { if (distSeg(x, y, h.seg[0], h.seg[1], h.seg[2], h.seg[3]) <= 8 * hitK) return h; }
+      else if (Math.hypot(x - h.x, y - h.y) <= h.r * hitK) return h;
+    }
+    return null;
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    hitK = e.pointerType === 'mouse' ? 1 : 1.6;
+    const p = pos(e), h = hitTest(p.x, p.y);
+    if (h && h.t === 'pill') {                         // рамка угла — тянется; двойное касание возвращает на место
+      const now = Date.now();
+      if (now - lastPillTap < 350) { lastPillTap = 0; pillRel = null; draw(); return; }
+      lastPillTap = now;
+      pillDrag = { ox: p.x - (pillRect.x0 + pillRect.x1) / 2, oy: p.y - (pillRect.y0 + pillRect.y1) / 2 };
+      cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); return;
+    }
+    if (h && h.t === 'val') {                          // линия значения — тянется мышью
+      valDrag = { kind: h.kind, idx: h.idx };
+      cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); return;
+    }
+    if (h && h.t === 'mark') { selMark = h.id; draw(); return; }             // выделить крестик
+    if (h && h.t === 'ser') {                                                // выколоть / вернуть угол решения
+      if (punct.has(h.key)) punct.delete(h.key); else punct.add(h.key);
+      draw(); return;
+    }
+    selMark = null;
+    cv.setPointerCapture(e.pointerId);
+    dragging = true; cv.classList.add('drag');
+    const a = rawAngle(e);
+    theta += norm(a - theta);          // кратчайший путь к выбранному направлению
+    lastRaw = a;
+    draw();
+  });
+  cv.addEventListener('pointermove', e => {
+    hitK = e.pointerType === 'mouse' ? 1 : 1.6;
+    const p = pos(e);
+    if (valDrag) { setValueFromPointer(valDrag.kind, valDrag.idx, p.x, p.y); return; }
+    if (pillDrag) {
+      pillRel = { dx: (p.x - pillDrag.ox - cx) / R, dy: (p.y - pillDrag.oy - cy) / R };
+      draw(); return;
+    }
+    if (dragging) {
+      const a = rawAngle(e);
+      theta += norm(a - lastRaw);      // накопление: против часовой +, по часовой −
+      lastRaw = a;
+      draw(); return;
+    }
+    const h = hitTest(p.x, p.y);
+    cv.style.cursor = !h ? '' : (h.t === 'pill' ? 'move'
+      : (h.t === 'val' ? (h.kind === 'sin' ? 'ns-resize' : (h.kind === 'cos' ? 'ew-resize' : 'grab')) : 'pointer'));
+  });
+  const stop = e => { dragging = false; pillDrag = null; valDrag = null; cv.classList.remove('drag'); };
+  cv.addEventListener('pointerup', stop);
+  cv.addEventListener('pointercancel', stop);
+  cv.addEventListener('dblclick', e => {               // двойной клик по рамке — вернуть на место
+    const p = pos(e), h = hitTest(p.x, p.y);
+    if (h && h.t === 'pill') { pillRel = null; draw(); }
+  });
+  window.addEventListener('keydown', e => {
+    const tg = e.target && e.target.tagName;
+    if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selMark !== null) {
+      const i = marks.findIndex(m => m.id === selMark);
+      if (i >= 0) marks.splice(i, 1);
+      selMark = null; e.preventDefault(); draw();
+    } else if (e.key === 'Escape' && selMark !== null) { selMark = null; draw(); }
+  });
+
+  snapBox.addEventListener('change', draw);
+  tanBox.addEventListener('change', draw);
+  relabelBox.addEventListener('change', draw);
+  cotBox.addEventListener('change', draw);
+  labelsBtn.addEventListener('click', () => {
+    labelsOn = !labelsOn;
+    labelsBtn.classList.toggle('off', !labelsOn);
+    draw();
+  });
+  [ia, ib].forEach(el => el.addEventListener('input', readInterval));
+  [iu, iaIn, ibIn].forEach(el => el.addEventListener('change', readInterval));
+  angIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMark(); } });
+  angIn.addEventListener('input', () => angIn.classList.remove('bad'));
+  document.getElementById('angAdd').addEventListener('click', addMark);
+  document.getElementById('angClear').addEventListener('click', () => { marks.length = 0; selMark = null; draw(); });
+  Object.keys(vin).forEach(k => vin[k].addEventListener('input', readValues));
+  document.getElementById('vclear').addEventListener('click', () => { Object.keys(vin).forEach(k => vin[k].value = ''); readValues(); });
+  document.getElementById('iclear').addEventListener('click', () => { ia.value = ''; ib.value = ''; readInterval(); });
+  document.getElementById('reset').addEventListener('click', () => { theta = 0; draw(); });
+  const panel = document.getElementById('panel'), panelBtn = document.getElementById('panelBtn');
+  panelBtn.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    panelBtn.setAttribute('aria-expanded', String(!panel.hidden));
+    panelBtn.classList.toggle('open', !panel.hidden);
+    resize();
+  });
+  if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(cv.parentElement);
+  /* кнопки символов √ π −: вставка в активное поле и копирование в буфер обмена */
+  let lastField = null;
+  document.querySelectorAll('input[type=text]').forEach(el => el.addEventListener('focus', () => { lastField = el; }));
+  function copyText(t) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).catch(() => {}); return; }
+    } catch (e) { /* пробуем запасной способ */ }
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* ничего */ }
+    document.body.removeChild(ta);
+    if (lastField) lastField.focus();
+  }
+  document.querySelectorAll('.symbtn').forEach(btn => {
+    btn.addEventListener('mousedown', e => e.preventDefault());   // фокус остаётся в поле
+    btn.addEventListener('click', () => {
+      const ch = btn.dataset.s, el = lastField;
+      if (el) {
+        const a = el.selectionStart, b = el.selectionEnd;
+        el.value = el.value.slice(0, a) + ch + el.value.slice(b);
+        el.setSelectionRange(a + ch.length, a + ch.length);
+        el.focus();
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      copyText(ch);
+      btn.classList.add('ok'); setTimeout(() => btn.classList.remove('ok'), 450);
+    });
+  });
+  const hintEl = document.getElementById('hint');
+  const hideHint = () => hintEl.classList.add('gone');
+  setTimeout(hideHint, 9000);
+  cv.addEventListener('pointerdown', hideHint, { once: true });
+  delMark.addEventListener('click', () => {            // на телефоне нет клавиши Delete
+    const i = marks.findIndex(m => m.id === selMark);
+    if (i >= 0) marks.splice(i, 1);
+    selMark = null; draw();
+  });
+  window.addEventListener('resize', resize);
+  resize();
+})();
+</script>
+<script>
+/* Telegram Mini App: инициализация. Вне Telegram ничего не делает, страница работает как обычно. */
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (!tg) return;
+  function ok(v) { try { return tg.isVersionAtLeast(v); } catch (e) { return false; } }
+  try { tg.ready(); } catch (e) {}
+  try { tg.expand(); } catch (e) {}
+  /* свайп вниз по окружности не должен сворачивать/закрывать мини-приложение */
+  if (ok('7.7')) { try { tg.disableVerticalSwipes(); } catch (e) {} }
+  if (ok('6.1')) {
+    try { tg.setHeaderColor('#ffffff'); tg.setBackgroundColor('#fbfbfa'); } catch (e) {}
+  }
+  if (ok('7.10')) { try { tg.setBottomBarColor('#ffffff'); } catch (e) {} }
+})();
+</script>
+</body>
+</html>
